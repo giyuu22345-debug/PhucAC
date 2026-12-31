@@ -1,0 +1,16 @@
+name: Build jar
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - run: unzip -q "$(ls -v NeltraAC*.zip | tail -1)"
+      - run: cd NeltraAC && chmod +x gradlew && ./gradlew :bukkit:shadowJar --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeltraAC
+          path: NeltraAC/bukkit/build/libs/NeltraAC-paper.jar
