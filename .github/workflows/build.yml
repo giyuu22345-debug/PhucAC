@@ -1,0 +1,37 @@
+name: Build jar from zip
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - name: Unzip (on the GitHub runner)
+        run: |
+          ZIP=$(ls *.zip | sort -V | tail -n 1)
+          echo "Building $ZIP"
+          unzip -q "$ZIP" -d src
+      - name: Build
+        working-directory: src/NeltraAC
+        run: |
+          chmod +x gradlew
+          ./gradlew :bukkit:shadowJar :velocity-bootstrap:shadowJar --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeltraAC
+          path: |
+            src/NeltraAC/bukkit/build/libs/NeltraAC-paper.jar
+            src/NeltraAC/velocity-bootstrap/build/libs/NeltraAC-velocity.jar
+          if-no-files-found: error
+      - name: Publish jars to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" \
+            src/NeltraAC/bukkit/build/libs/NeltraAC-paper.jar \
+            src/NeltraAC/velocity-bootstrap/build/libs/NeltraAC-velocity.jar \
+            --title "NeltraAC build ${{ github.run_number }}" --notes "Built from zip"
